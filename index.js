@@ -211,9 +211,8 @@ export async function apply(ctx, config = {}) {
 
   ctx.effect(() => routes.mount(ctx.webServer), 'dsh-expert-hub:routes')
 
-  // Restore a stored expert when its session's agent appears, release the
-  // composition when the agent goes away (the selection survives for the next
-  // resume), and forget the selection when the session itself is disposed.
+  // A session can leave the live store during idle teardown. Release only
+  // its runtime composition so the stored selection survives the next resume.
   ctx.effect(() => {
     if (typeof ctx.on !== 'function') return () => {}
     const offs = []
@@ -233,14 +232,6 @@ export async function apply(ctx, config = {}) {
       }))
     } catch (error) {
       warn(`agent/disposed 监听注册失败：${error?.message ?? error}`)
-    }
-    try {
-      offs.push(ctx.on('session/disposed', (session) => {
-        const id = session?.id ?? session?.sessionId
-        if (typeof id === 'string') switcher.forget(id)
-      }))
-    } catch (error) {
-      warn(`session/disposed 监听注册失败：${error?.message ?? error}`)
     }
     return () => {
       for (const off of offs) {

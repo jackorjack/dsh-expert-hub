@@ -139,7 +139,9 @@ export async function installDraft(draft, paths, options = {}) {
   }
   const manifest = exists ? await readManifest(dir) : undefined
   if (exists && options.update !== true) {
-    throw new Error(manifest === undefined ? '该专家是手动创建的，不能覆盖' : '专家已存在，如需更新请使用更新操作')
+    const error = new Error(manifest === undefined ? '该专家是手动创建的，不能覆盖' : '专家已存在，如需更新请使用更新操作')
+    error.code = 'EEXIST'
+    throw error
   }
   if (exists && manifest === undefined && options.update === true) {
     throw new Error('该专家是手动创建的，不能覆盖')
@@ -180,7 +182,7 @@ export async function installDraft(draft, paths, options = {}) {
       mode: 0o600,
     })
     // Replace the target only after the staging folder is complete.
-    await rm(dir, { recursive: true, force: true })
+    if (exists) await rm(dir, { recursive: true, force: true })
     await rename(staging, dir)
     return { id, dir, action: exists ? 'update' : 'install' }
   } catch (error) {
@@ -291,6 +293,7 @@ function sourceLabelOf(manifest) {
   if (manifest.kind === 'custom') return '本机自建'
   if (manifest.kind === 'web') return '网页导入'
   if (manifest.kind === 'path') return '本机目录导入'
+  if (manifest.kind === 'pack') return '专家包导入'
   // Legacy dsh-workbuddy-expert manifests carry only sourcePath/pluginDir.
   if (typeof manifest.sourcePath === 'string') return 'WorkBuddy 专家中心'
   return '导入'

@@ -26,6 +26,7 @@ import {
   sendJson,
 } from './http.js'
 import { displayPath } from './paths.js'
+import { buildExpertPack, MAX_PACK_UPLOAD_BYTES } from './pack.js'
 import { discoverSkills } from './skill-sources.js'
 import {
   avatarFileOf,
@@ -41,7 +42,11 @@ const PREFIX = '/expert-hub'
 const CACHE_MS = 2000
 const BODY_CAP = 1024 * 1024
 const BODY_CAP_LARGE = 8 * 1024 * 1024
+// An expert pack (zip) travels as base64 inside the JSON body, so allow for
+// the 4/3 inflation of a sizeable archive.
+const BODY_CAP_PACK = 4 * Math.ceil(MAX_PACK_UPLOAD_BYTES / 3) + BODY_CAP
 const MAX_IMPORT_IDS = 100
+const MAX_EXPORT_IDS = 200
 const MAX_SKILL_PATHS = 50
 const CONTENT_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' }
 
@@ -286,6 +291,127 @@ export function createRoutes({ paths, switcher, selections, resolveProjectPaths,
     })
   }
 
+  /**
+   * GET /export — pack installed experts into one `.zip` and stream it.
+   *
+   * Query: `ids` (comma separated, optional → every expert), `library`,
+   * `sessionId`, `workspace`, `name` (archive file name).
+   *
+   * A GET keeps the browser download path trivial (same-origin, no headers to
+   * set), and the response carries the expert/skip counts as headers so the
+   * client can report a precise result.
+   */
+  async function handleExport(req, res, url) {
+    const library = libraryOf(url.searchParams.get('library') ?? 'global')
+    const sessionId = url.searchParams.get('sessionId') ?? ''
+    const workspace = url.searchParams.get('workspace') ?? ''
+    const scoped = await scopedPathsFor(library, sessionId, workspace)
+    const raw = String(url.searchParams.get('ids') ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter((id) => id !== '')
+    const ids = raw.filter((id) => ID_RE.test(id)).slice(0, MAX_EXPORT_IDS)
+    if (raw.length > 0 && ids.length !== raw.length) {
+      throw new HttpError(400, 'INVALID_ID', '要导出的专家 id 不合法')
+    }
+    let pack
+    try {
+      pack = await buildExpertPack(scoped, ids, { name: url.searchParams.get('name') ?? '' })
+    } catch (error) {
+      throw new HttpError(400, 'EXPORT_FAILED', `导出失败：${messageOf(error)}`)
+    }
+    if (pack.experts.length === 0) {
+      throw new HttpError(404, 'NO_EXPERTS', pack.warnings[0] ?? '没有可导出的专家')
+    }
+    const ascii = pack.filename.replace(/[^a-zA-Z0-9_.-]/g, '_')
+    const encodedName = encodeURIComponent(pack.filename).replace(/[!'()*]/g, (char) =>
+      `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
+    res.writeHead(200, {
+      'content-type': 'application/zip',
+      'content-length': pack.buffer.length,
+      'content-disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodedName}`,
+      'cache-control': 'no-store',
+      'x-expert-hub-experts': String(pack.experts.length),
+      'x-expert-hub-skipped': String(pack.warnings.length),
+    })
+    res.end(pack.buffer)
+    for (const warning of pack.warnings) warn(`导出专家包：${warning}`)
+  }
+
+  /**
+   * POST /import-pack — install experts from an uploaded pack.
+   *
+   * The archive arrives base64-encoded in the JSON body (the transport has no
+   * multipart support). Reading goes through the same importer the folder /
+   * URL paths use, so a pack exported by `/export` is recognised as-is.
+   *
+   * Keep existing experts when a pack contains the same id.
+   */
+  async function handlePackImport(req, res) {
+    const body = await readJsonBody(req, BODY_CAP_PACK)
+    const library = libraryOf(body.library ?? 'global')
+    const scoped = await scopedPathsFor(library, body.sessionId ?? '', body.workspace ?? '')
+    const filename = typeof body.filename === 'string' && body.filename.trim() !== ''
+      ? body.filename.trim()
+      : 'experts.zip'
+    const encoded = typeof body.data === 'string' ? body.data.replace(/^data:[^,]*,/, '') : ''
+    if (encoded === '') throw new HttpError(400, 'NO_PACK', '没有收到专家包内容')
+    const buffer = Buffer.from(encoded, 'base64')
+    if (buffer.length === 0) throw new HttpError(400, 'EMPTY_PACK', '专家包是空的')
+    if (buffer.length > MAX_PACK_UPLOAD_BYTES) throw new HttpError(413, 'BODY_TOO_LARGE', '专家包不能超过 48 MiB')
+    let importers
+    try {
+      importers = await import('./importers.js')
+    } catch (error) {
+      throw new HttpError(501, 'IMPORT_UNAVAILABLE', `导入模块不可用：${messageOf(error)}`)
+    }
+    let result
+    try {
+      result = await importers.importFromBuffer(buffer, {
+        filename,
+        tmpRoot: join(paths.stateDir, 'tmp'),
+      })
+    } catch (error) {
+      throw new HttpError(400, 'IMPORT_FAILED', messageOf(error))
+    }
+    const drafts = Array.isArray(result?.drafts) ? result.drafts : []
+    const warnings = Array.isArray(result?.warnings) ? result.warnings : []
+    const imported = []
+    const skipped = []
+    const failed = []
+    const experts = []
+    try {
+      if (drafts.length === 0) {
+        throw new HttpError(400, 'NO_EXPERTS', warnings[0] ?? '专家包里没有可导入的专家')
+      }
+      for (const draft of drafts) {
+        // Label the origin so a pack-imported expert stays recognisable.
+        draft.sourceKind = 'pack'
+        draft.sourceLabel = '专家包导入'
+        draft.origin = { ...(draft.origin ?? {}), kind: 'pack', origin: filename }
+        try {
+          const installed = await installDraft(draft, scoped)
+          imported.push(installed)
+          experts.push((await readInstalledDetail(scoped, installed.id)).card)
+        } catch (error) {
+          if (error?.code === 'EEXIST' || error?.code === 'ENOTEMPTY') skipped.push(draft.id)
+          else failed.push({ id: draft.id, error: messageOf(error) })
+        }
+      }
+    } finally {
+      if (typeof result?.cleanup === 'function') await result.cleanup().catch(() => {})
+    }
+    if (imported.length > 0) bump()
+    sendJson(res, 200, {
+      ok: true,
+      experts,
+      imported,
+      skipped,
+      failed,
+      warnings,
+    })
+  }
+
   /** POST /create | /update | /delete — the authoring surface. */
   async function handleAuthor(req, res, action) {
     let author
@@ -451,6 +577,11 @@ export function createRoutes({ paths, switcher, selections, resolveProjectPaths,
       return
     }
 
+    if (method === 'GET' && path === '/export') {
+      await handleExport(req, res, url)
+      return
+    }
+
     assertMutation(req)
     if (path === '/switch') {
       const body = await readJsonBody(req, BODY_CAP)
@@ -526,6 +657,10 @@ export function createRoutes({ paths, switcher, selections, resolveProjectPaths,
       await handleSourceImport(req, res, 'path')
       return
     }
+    if (path === '/import-pack') {
+      await handlePackImport(req, res)
+      return
+    }
     if (path === '/migrate') {
       const author = await import('./author.js')
       const body = await readJsonBody(req, BODY_CAP)
@@ -574,7 +709,12 @@ export function createRoutes({ paths, switcher, selections, resolveProjectPaths,
     const off = webServer.register({
       kind: 'prefix',
       path: PREFIX,
-      handler: (req, res) => {
+      auth: 'required',
+      handler: (req, res, peer) => {
+        if (peer?.principal?.kind !== 'owner') {
+          sendError(res, 403, 'OWNER_REQUIRED', '仅允许本机所有者访问专家库')
+          return
+        }
         void handle(req, res).catch((error) => {
           if (!res.writableEnded) fail(res, error)
         })

@@ -1,16 +1,16 @@
 {
   "name": "dsh-expert-hub",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "type": "module",
   "description": "Expert center for DeepSeek Harness: browse and import WorkBuddy experts, create experts with AI, scope them globally or per project, edit role.md and skills, and switch experts per session. · DSH 专家中心：全局/项目专家、WorkBuddy 市场、AI 创建专家、详情即编辑、技能管理、按会话切换。",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Aliboder/dsh-expert-hub.git"
+    "url": "git+https://github.com/jackorjack/dsh-expert-hub.git"
   },
-  "homepage": "https://github.com/Aliboder/dsh-expert-hub#readme",
+  "homepage": "https://github.com/jackorjack/dsh-expert-hub#readme",
   "bugs": {
-    "url": "https://github.com/Aliboder/dsh-expert-hub/issues"
+    "url": "https://github.com/jackorjack/dsh-expert-hub/issues"
   },
   "keywords": [
     "dsh",
@@ -56,15 +56,14 @@
     "client": {
       "platform": "web",
       "inject": [
-        "@deepseek-ai/dsh-client-connection",
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-conversation",
-        "@deepseek-ai/dsh-client-ui-settings"
+        "@deepseek-ai/dsh-client-ui-settings-general"
       ]
     }
   },
   "engines": {
     "node": ">=20",
-    "dsh": ">=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-0 <0.3.0-0"
+    "dsh": "^0.3.0-rc.1"
   }
 }

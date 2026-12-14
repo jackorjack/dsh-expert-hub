@@ -741,7 +741,7 @@ export async function extractTarGz(buffer, targetDir, options = {}) {
   if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
     let tarBytes
     try {
-      tarBytes = gunzipSync(bytes)
+      tarBytes = gunzipSync(bytes, { maxOutputLength: MAX_EXTRACT_BYTES + MAX_ENTRY_COUNT * 1024 })
     } catch (error) {
       throw codedError('NW_BAD_GZIP', `gzip 解压失败：${error?.message ?? error}`)
     }

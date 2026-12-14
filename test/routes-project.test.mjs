@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import http from 'node:http'
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -51,14 +51,15 @@ try {
   })
   let handler
   routes.mount({
-    register: ({ handler: h }) => {
+    register: ({ handler: h, auth }) => {
+      assert.equal(auth, 'required')
       handler = h
       return () => {}
     },
   })
   server = http.createServer((req, res) => {
     try {
-      handler(req, res)
+      handler(req, res, req.headers['x-test-guest'] ? { principal: { kind: 'guest' } } : { principal: { kind: 'owner' } })
     } catch (error) {
       res.writeHead(500, { 'content-type': 'application/json' })
       res.end(JSON.stringify({ ok: false, error: { message: String(error) } }))
@@ -66,6 +67,7 @@ try {
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${server.address().port}/expert-hub`
+  assert.equal((await fetch(`${base}/export`, { headers: { 'x-test-guest': '1' } })).status, 403)
 
   const workspaces = await (await fetch(`${base}/workspaces?sessionId=s1`)).json()
   assert.equal(workspaces.ok, true)
@@ -108,6 +110,39 @@ try {
   assert.equal(skillImport.imported.length, 1)
   const detailAfterSkill = await (await fetch(`${base}/detail?id=${projectExpert.id}&scope=installed&library=project&sessionId=s1&workspace=${encodeURIComponent(project)}`)).json()
   assert.ok(detailAfterSkill.skills.some((skill) => skill.name === 'beta'))
+
+  const expertDir = join(scoped.expertsRoot, projectExpert.id)
+  const avatar = Buffer.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50])
+  await writeFile(join(expertDir, 'avatar.webp'), avatar)
+  await writeFile(join(expertDir, 'skills', 'beta', '参考.md'), '项目技能资料')
+  const archive = await fetch(`${base}/export?library=project&workspace=${encodeURIComponent(project)}&ids=${projectExpert.id},${projectExpert.id}`)
+  assert.equal(archive.status, 200)
+  assert.equal(archive.headers.get('content-type'), 'application/zip')
+  assert.equal(archive.headers.get('x-expert-hub-experts'), '1')
+  const upload = Buffer.from(await archive.arrayBuffer()).toString('base64')
+  async function importPack(data, filename) {
+    const response = await fetch(`${base}/import-pack`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ data, filename }),
+    })
+    assert.equal(response.status, 200)
+    return response.json()
+  }
+  const imported = await importPack(upload, 'backup.zip')
+  assert.deepEqual(imported.imported.map((item) => item.id), [projectExpert.id])
+  assert.deepEqual(imported.failed, [])
+  const globalDir = join(paths.expertsRoot, projectExpert.id)
+  assert.deepEqual(await readFile(join(globalDir, 'avatar.webp')), avatar)
+  assert.equal(await readFile(join(globalDir, 'skills', 'beta', '参考.md'), 'utf8'), '项目技能资料')
+  assert.match(await readFile(join(globalDir, 'role.md'), 'utf8'), /路由测试/)
+  await writeFile(join(globalDir, 'role.md'), '本地修改')
+  const repeated = await importPack(upload, 'backup.zip')
+  assert.deepEqual(repeated.skipped, [projectExpert.id])
+  assert.deepEqual(repeated.imported, [])
+  assert.equal(await readFile(join(globalDir, 'role.md'), 'utf8'), '本地修改')
+  const markdown = await importPack(Buffer.from('# 审稿助手\n\n整理审稿意见。').toString('base64'), 'editor.md')
+  assert.equal(markdown.imported.length, 1)
 
   const switchedResponse = await (await fetch(`${base}/switch`, {
     method: 'POST',

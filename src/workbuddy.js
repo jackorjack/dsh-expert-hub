@@ -326,7 +326,11 @@ export async function readExpertFolderDraft(dir, context) {
   const id = ID_RE.test(fields.id) ? fields.id : idOfDirectory(dir, fields.displayName)
   if (roleText === '' && fields.description === '') return undefined
   const skills = await readSkillEntries(dir)
-  const avatar = (await readAvatar(dir)) ?? (await fileAsAvatar(join(dir, 'avatar.png')))
+  let avatar = null
+  for (const name of ['avatar.png', 'avatar.jpg', 'avatar.webp']) {
+    avatar = await readAvatar(dir, name)
+    if (avatar !== null) break
+  }
   return {
     id,
     displayName: fields.displayName || id,
@@ -349,12 +353,6 @@ export async function readExpertFolderDraft(dir, context) {
     sourceLabel: context.sourceLabel ?? '本机目录',
     origin: { kind: context.kind ?? 'path', origin: context.origin, pluginDir: basename(dir) },
   }
-}
-
-/** Wrap a fixed avatar.png path into the avatar descriptor shape. */
-async function fileAsAvatar(path) {
-  if (!(await isFile(path))) return null
-  return { path, ext: '.png' }
 }
 
 /**

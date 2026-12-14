@@ -3,7 +3,7 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -21,8 +21,9 @@ try {
   const scoped = projectPaths(base, project)
   assert.equal(scoped.scope, 'project')
   assert.equal(scoped.expertsRoot, join(project, '.dsh', 'experts'))
-  assert.equal(await findProjectRoot(project), project)
-  assert.equal(await findProjectRoot(join(project, 'nested', 'dir')), project)
+  const canonicalProject = await realpath(project)
+  assert.equal(await findProjectRoot(project), canonicalProject)
+  assert.equal(await findProjectRoot(join(project, 'nested', 'dir')), canonicalProject)
 
   // DSH workspace registry wins over .git/cwd: exact session mapping first,
   // then the longest workspace path containing the working directory.

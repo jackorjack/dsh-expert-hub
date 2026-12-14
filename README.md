@@ -6,8 +6,7 @@
 > 这是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的社区插件，
 > 不是 DeepSeek 官方产品。
 
-[![npm](https://img.shields.io/npm/v/dsh-expert-hub)](https://www.npmjs.com/package/dsh-expert-hub)
-[![GitHub](https://img.shields.io/github/stars/Aliboder/dsh-expert-hub)](https://github.com/Aliboder/dsh-expert-hub)
+本仓库由 [Aliboder/dsh-expert-hub](https://github.com/Aliboder/dsh-expert-hub) 派生。
 
 ## 它解决什么
 
@@ -22,6 +21,7 @@
 | **对话内管理** | 直接在会话里说“改一下某专家的提示词 / 加个技能 / 从目录导入技能 / 让我用某专家”，由 `expert_manage` 工具完成；设置页的专家中心、专家档案和技能区都会提示这条入口 |
 | **详情即编辑** | 卡片只有「详情」一个入口；打开后头像、名称、职业、`role.md`、技能在同一页面编辑，点「保存修改」生效 |
 | **迁移专家** | 详情页可把全局专家整体迁移到某个项目，或把项目专家迁回全局；也可在对话里让 agent 调用 `expert_manage` 的 `migrate` 完成 |
+| **专家包导入导出** | 单独或批量导出 ZIP，可导入到全局或项目专家库；相同 ID 的专家会跳过 |
 | **项目级 / 全局专家** | 全局专家在 `~/.dsh/experts`；项目专家在 `<项目根>/.dsh/experts`（随仓库走）。项目页顶部从 DSH 已登记工作区中选择，失效目录禁用；已安装页可按「全部 / 全局 / 项目」筛选，卡片带范围徽章；会话胶囊里也分组展示 |
 | **技能管理** | 技能卡片式列表，可新增/编辑/删除；「从本机技能库选择」会自动扫描 DSH、Claude Code、Codex、Cursor、WorkBuddy 等技能目录，支持搜索、按来源筛选与多选导入，不再需要手填路径；高级选项仍保留手动路径 |
 | **删除与回收站** | 卡片可直接删除（软删除到回收站）；回收站可恢复或永久删除 |
@@ -42,21 +42,18 @@
 
 ## 安装
 
-**桌面端（推荐）**：侧栏 **插件 → 添加插件**，输入 npm 包名 `dsh-expert-hub`，安装后重启桌面 App。
+此 fork 支持 DeepSeek Harness `0.3.0-rc.1`。
+先克隆本仓库，然后在桌面端打开 **插件 → 添加插件**，选择克隆目录进行安装。
+已装过上游 `dsh-expert-hub` 时，先在插件页移除旧包，再安装本 fork。新版继续读取原专家库与会话选择记录。
 
 **终端**：
 
 ```sh
-dsh plugin --profile web add dsh-expert-hub
+git clone https://github.com/jackorjack/dsh-expert-hub.git
+dsh plugin --profile web add "$(pwd)/dsh-expert-hub"
 ```
 
-也可以从源码目录安装（开发调试）：
-
-```sh
-dsh plugin --profile web add D:\SystemFiles\Documents\Project\DSH\plugins\dsh-expert-hub
-```
-
-安装后重启宿主（bundles 只在启动时读取），浏览器强刷。
+按安装结果的提示刷新页面或重启 DSH。
 
 ## 使用
 
@@ -71,6 +68,12 @@ dsh plugin --profile web add D:\SystemFiles\Documents\Project\DSH\plugins\dsh-ex
   支持单个导入、批量导入、发现源更新后的「更新」。
 - **AI 添加**：页面只保留「让 AI 帮我创建专家」一条路——描述需求，AI 按《DSH 专家创作规范》
   生成 `role.md` 与必要的技能并写入；不再有手动填表或本机路径导入。
+
+### 导入和导出专家包
+
+- 在 **已安装 → 专家包** 批量导出全局或选定项目的专家，也可以在单张专家卡片上导出该专家。
+- 导出包含专家简介、角色提示词、头像和技能文件，可用于迁移到另一台安装了本插件的 DSH。
+- 导入前选择全局或项目专家库，上传 ZIP、`.tar.gz` 或 `.md`（最多 48 MiB）。同 ID 的专家保留原版本。
 
 ### 从本机技能库添加技能
 

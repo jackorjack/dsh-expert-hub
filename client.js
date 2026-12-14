@@ -113,7 +113,7 @@ window.__ModuleLoader__.load({
   font-size: 11px; color: var(--dsw-alias-label-tertiary, inherit); }
 .eh-migrate-panel { margin-top: 12px; padding: 12px; border-radius: 10px;
   border: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.25));
-  background: var(--dsw-alias-bg-l2, rgba(128,128,128,.06));
+  background: var(--dsw-alias-bg-layer-2, rgba(128,128,128,.06));
   display: flex; flex-direction: column; gap: 8px; }
 .eh-migrate-panel .eh-field { display: flex; flex-direction: column; gap: 4px; }
 .eh-migrate-actions { display: flex; justify-content: flex-end; gap: 8px; }
@@ -279,7 +279,16 @@ window.__ModuleLoader__.load({
 .eh-create-layout { display: grid; gap: 14px; align-items: start;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
 .eh-create-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.eh-ai-import-wrap { width: 100%; max-width: 760px; margin: 0 auto; }
+.eh-ai-import-wrap { width: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.eh-pack-bar { justify-content: flex-start; padding: 8px 10px; border-radius: 10px; color: var(--dsw-alias-label-primary, inherit);
+  border: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.26));
+  background: var(--dsw-alias-bg-layer-1, transparent); }
+.eh-pack-bar-label { font-size: 12px; font-weight: 600; opacity: .7; }
+.eh-filebtn { position: relative; overflow: hidden; cursor: pointer; }
+.eh-filebtn[data-busy="true"] { opacity: .55; cursor: default; pointer-events: none; }
+.eh-filebtn-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.eh-field-label { font-size: 12px; line-height: 18px; font-weight: 600;
+  color: var(--dsw-alias-label-primary, inherit); }
 .eh-ai-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px;
   font-size: 12.5px; line-height: 19px; color: var(--dsw-alias-label-secondary, inherit); }
 .eh-ai-steps li::marker { color: var(--dsw-alias-label-tertiary, inherit); }
@@ -669,6 +678,7 @@ window.__ModuleLoader__.load({
         'page.detail': '详情',
         'page.update': '更新',
         'page.import': '导入',
+        'page.export': '导出',
         'page.busy': '处理中…',
         'page.loading': '加载中…',
         'page.loadFailed': '加载失败',
@@ -792,6 +802,33 @@ window.__ModuleLoader__.load({
         'import.resultNew': '新增 {n} 个专家',
         'import.warnings': '提示（{n}）',
         'import.none': '没有导入任何专家。',
+
+        'pack.title': '专家包',
+        'pack.subtitle': '把已安装的专家打包成一个 zip；这个包可以直接导入，也能带到另一台装了本插件的 DSH 上。',
+        'pack.exportLabel': '导出',
+        'pack.exportAll': '导出全部（{n}）',
+        'pack.exportProject': '导出项目专家（{n}）',
+        'pack.exportOne': '已导出「{name}」',
+        'pack.exporting': '导出中…',
+        'pack.exported': '已导出 {n} 个专家：{name}',
+        'pack.exportSkipped': '（另有 {n} 个已跳过）',
+        'pack.exportEmpty': '还没有可导出的专家。',
+        'pack.noWorkspace': '请先在上方选择项目工作区，再导出/导入项目专家。',
+        'pack.exportFailed': '导出失败：{message}',
+        'pack.cardHint': '把这个专家打包成 zip 导出',
+        'pack.importTarget': '导入到',
+        'pack.importLabel': '导入专家包',
+        'pack.importHint': '支持 ZIP、.tar.gz 和 .md（最多 48 MiB）。同 ID 的专家会跳过。',
+        'pack.importButton': '导入专家包',
+        'pack.importGlobal': '导入到全局',
+        'pack.importProject': '导入到所选项目',
+        'pack.importing': '导入中…',
+        'pack.importDone': '导入完成：新增 {n} 个专家',
+        'pack.importSkipped': '保留了 {n} 个同 ID 的专家。',
+        'pack.importTooLarge': '文件不能超过 48 MiB。',
+        'pack.importFailed': '导入失败：{message}',
+        'pack.importEmpty': '请先选择专家包文件。',
+        'pack.importPartial': '{done} 个成功，{failed} 个失败：{message}',
 
         'detail.title': '专家详情',
         'detail.loading': '正在读取详情…',
@@ -944,6 +981,7 @@ window.__ModuleLoader__.load({
         'page.detail': 'Details',
         'page.update': 'Update',
         'page.import': 'Import',
+        'page.export': 'Export',
         'page.busy': 'Working…',
         'page.loading': 'Loading…',
         'page.loadFailed': 'Failed to load',
@@ -1067,6 +1105,33 @@ window.__ModuleLoader__.load({
         'import.resultNew': '{n} new experts',
         'import.warnings': 'Notices ({n})',
         'import.none': 'No experts were imported.',
+
+        'pack.title': 'Expert pack',
+        'pack.subtitle': 'Pack installed experts into one zip; import that zip back here or carry it to another DSH that has this plugin.',
+        'pack.exportLabel': 'Export',
+        'pack.exportAll': 'Export all ({n})',
+        'pack.exportProject': 'Export project experts ({n})',
+        'pack.exportOne': 'Exported “{name}”',
+        'pack.exporting': 'Exporting…',
+        'pack.exported': 'Exported {n} experts: {name}',
+        'pack.exportSkipped': '({n} skipped)',
+        'pack.exportEmpty': 'No experts to export yet.',
+        'pack.noWorkspace': 'Pick a project workspace above first, then export or import project experts.',
+        'pack.exportFailed': 'Export failed: {message}',
+        'pack.cardHint': 'Pack this expert into a zip',
+        'pack.importTarget': 'Import into',
+        'pack.importLabel': 'Import an expert pack',
+        'pack.importHint': 'Choose a ZIP, .tar.gz or .md file (up to 48 MiB). Existing expert IDs are skipped.',
+        'pack.importButton': 'Import pack',
+        'pack.importGlobal': 'Import to global library',
+        'pack.importProject': 'Import to selected project',
+        'pack.importing': 'Importing…',
+        'pack.importDone': 'Imported {n} experts',
+        'pack.importSkipped': 'Kept {n} experts with matching IDs.',
+        'pack.importTooLarge': 'Choose a file no larger than 48 MiB.',
+        'pack.importFailed': 'Import failed: {message}',
+        'pack.importEmpty': 'Choose a pack file first.',
+        'pack.importPartial': '{done} succeeded, {failed} failed: {message}',
 
         'detail.title': 'Expert details',
         'detail.loading': 'Loading details…',
@@ -1362,6 +1427,65 @@ window.__ModuleLoader__.load({
 
     function fetchState (sessionId, workspace) {
       return api(stateUrl(sessionId, workspace))
+    }
+
+    /** 导出接口地址：ids 为空表示导出该库里的全部专家。 */
+    function exportUrl (ids, library, sessionId, workspace) {
+      var list = arrOf(ids).map(function (id) { return strOf(id) }).filter(function (id) { return id !== '' })
+      var params = []
+      if (list.length > 0) params.push('ids=' + encodeURIComponent(list.join(',')))
+      if (library === 'project') {
+        params.push('library=project')
+        params.push('sessionId=' + encodeURIComponent(strOf(sessionId)))
+        var ws = strOf(workspace)
+        if (ws !== '') params.push('workspace=' + encodeURIComponent(ws))
+      }
+      return API_BASE + '/export' + (params.length === 0 ? '' : '?' + params.join('&'))
+    }
+
+    /** 从响应头里取回文件名；拿不到就退化成 experts.zip。 */
+    function packFileNameOf (response, fallback) {
+      var header = ''
+      try {
+        header = typeof response.headers.get === 'function' ? strOf(response.headers.get('content-disposition')) : ''
+      } catch (error) {
+        header = ''
+      }
+      var encoded = /filename\*=UTF-8''([^;]+)/i.exec(header)
+      if (encoded !== null) {
+        try { return decodeURIComponent(encoded[1]) } catch (error) { /* fall through */ }
+      }
+      var plain = /filename="([^"]+)"/i.exec(header)
+      if (plain !== null) return plain[1]
+      return strOf(fallback) !== '' ? strOf(fallback) : 'experts.zip'
+    }
+
+    /** 把一个 Blob 交给浏览器存盘（同源下载，不打断当前页面）。 */
+    function saveBlob (blob, filename) {
+      var url = URL.createObjectURL(blob)
+      var anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = filename
+      anchor.rel = 'noopener'
+      anchor.style.display = 'none'
+      document.body.appendChild(anchor)
+      anchor.click()
+      document.body.removeChild(anchor)
+      setTimeout(function () { URL.revokeObjectURL(url) }, 10000)
+    }
+
+    /** 读本地文件为 base64（data URL 去掉前缀），交给 host 解压。 */
+    function readFileBase64 (file) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader()
+        reader.onerror = function () { reject(new Error('读取文件失败')) }
+        reader.onload = function () {
+          var text = strOf(reader.result)
+          var comma = text.indexOf(',')
+          resolve(comma < 0 ? text : text.slice(comma + 1))
+        }
+        reader.readAsDataURL(file)
+      })
     }
 
     /** 列表 payload 里的一张卡表；非法条目直接丢弃，渲染不因脏数据崩溃。 */
@@ -2128,6 +2252,12 @@ window.__ModuleLoader__.load({
             onClick: function () { props.onAction(card, 'cancel-delete') }
           }, t('page.cancel')))
         } else {
+          actions.push(el('button', {
+            key: 'export', className: 'eh-btn eh-btn-sm', type: 'button',
+            disabled: laneBusy || broken,
+            title: t('pack.cardHint'),
+            onClick: function () { props.onAction(card, 'export') }
+          }, t('page.export')))
           actions.push(el('button', {
             key: 'delete', className: 'eh-btn eh-btn-sm', type: 'button',
             'data-variant': 'danger',
@@ -4421,6 +4551,160 @@ window.__ModuleLoader__.load({
         resultView)
     }
 
+    // ── 专家包（导出 / 导入）──────────────────────────────────────────────
+
+    function PackBox (props) {
+      var t = props.t
+      var busyKey = props.busyKey !== undefined ? props.busyKey : ''
+      var globalCount = typeof props.globalCount === 'number' ? props.globalCount : 0
+      var projectCount = typeof props.projectCount === 'number' ? props.projectCount : 0
+      var hasProject = props.hasProject === true
+      var exporting = busyKey.indexOf('export:') === 0
+      var importing = busyKey === 'import-pack'
+
+      var fileState = React.useState(null)
+      var file = fileState[0]
+      var setFile = fileState[1]
+      var targetState = React.useState('global')
+      var target = targetState[0]
+      var setTarget = targetState[1]
+
+      function pick (event) {
+        var chosen = event.target.files !== null && event.target.files !== undefined ? event.target.files[0] : null
+        setFile(chosen !== undefined && chosen !== null ? chosen : null)
+        // Allow re-selecting the same file later.
+        event.target.value = ''
+      }
+
+      function submitImport () {
+        if (busyKey !== '') return
+        if (file === null || file === undefined) {
+          props.onEmptyFile()
+          return
+        }
+        props.onImport(file, target === 'project' ? 'project' : 'global')
+      }
+
+      var exportButtons = []
+      exportButtons.push(el('button', {
+        key: 'export-all',
+        className: 'eh-btn', type: 'button',
+        disabled: busyKey !== '' || globalCount === 0,
+        onClick: function () { props.onExport('global') }
+      }, exporting ? el('span', { className: 'eh-spin', 'aria-hidden': 'true' }) : null,
+        exporting ? t('pack.exporting') : t('pack.exportAll', { n: globalCount })))
+      if (hasProject) {
+        exportButtons.push(el('button', {
+          key: 'export-project',
+          className: 'eh-btn', type: 'button',
+          disabled: busyKey !== '' || projectCount === 0,
+          onClick: function () { props.onExport('project') }
+        }, exporting ? el('span', { className: 'eh-spin', 'aria-hidden': 'true' }) : null,
+          exporting ? t('pack.exporting') : t('pack.exportProject', { n: projectCount })))
+      }
+
+      return el('div', { className: 'eh-panel-card' },
+        el('h3', { className: 'eh-card-title' }, t('pack.title')),
+        el('p', { className: 'eh-hint' }, t('pack.subtitle')),
+        el('div', { className: 'eh-field' },
+          el('span', { className: 'eh-field-label' }, t('pack.exportLabel')),
+          el('div', { className: 'eh-form-actions' }, exportButtons)),
+        el('div', { className: 'eh-field' },
+          el('span', { className: 'eh-field-label' }, t('pack.importTarget')),
+          el('select', {
+            className: 'eh-input',
+            value: target,
+            'aria-label': t('pack.importTarget'),
+            disabled: busyKey !== '' || !hasProject,
+            onChange: function (event) { setTarget(event.target.value === 'project' ? 'project' : 'global') }
+          },
+            el('option', { key: 'global', value: 'global' }, t('library.global')),
+            el('option', { key: 'project', value: 'project' }, t('library.project')))),
+        el('div', { className: 'eh-field' },
+          el('label', { className: 'eh-label', htmlFor: 'eh-pack-file' }, t('pack.importLabel')),
+          el('input', {
+            id: 'eh-pack-file',
+            className: 'eh-input',
+            type: 'file',
+            accept: '.zip,.tar.gz,.tgz,.md,application/zip',
+            disabled: busyKey !== '',
+            onChange: pick
+          }),
+          el('p', { className: 'eh-hint' }, t('pack.importHint'))),
+        el('div', { className: 'eh-form-actions' },
+          el('button', {
+            className: 'eh-btn', type: 'button', 'data-variant': 'primary',
+            disabled: busyKey !== '',
+            onClick: submitImport
+          },
+            importing ? el('span', { className: 'eh-spin', 'aria-hidden': 'true' }) : null,
+            importing ? t('pack.importing') : t('pack.importButton'))))
+    }
+
+    // ── 专家包工具条（已安装页顶部，导出/导入一眼可见）────────────────────
+
+    function PackBar (props) {
+      var t = props.t
+      var busyKey = props.busyKey !== undefined ? props.busyKey : ''
+      var globalCount = typeof props.globalCount === 'number' ? props.globalCount : 0
+      var projectCount = typeof props.projectCount === 'number' ? props.projectCount : 0
+      var hasProject = props.hasProject === true
+      var target = props.target === 'project' ? 'project' : 'global'
+      var exportingGlobal = busyKey === 'export:global:all'
+      var exportingProject = busyKey === 'export:project:all'
+      var importing = busyKey === 'import-pack'
+
+      function pick (event) {
+        var chosen = event.target.files !== null && event.target.files !== undefined ? event.target.files[0] : null
+        // Allow re-selecting the same file later.
+        event.target.value = ''
+        if (chosen === null || chosen === undefined) {
+          props.onEmptyFile()
+          return
+        }
+        props.onImport(chosen, target)
+      }
+
+      var nodes = []
+      nodes.push(el('button', {
+        key: 'export-all',
+        className: 'eh-btn eh-btn-sm', type: 'button',
+        title: t('pack.cardHint'),
+        disabled: busyKey !== '' || globalCount === 0,
+        onClick: function () { props.onExport('global') }
+      }, exportingGlobal ? el('span', { className: 'eh-spin', 'aria-hidden': 'true' }) : null,
+        exportingGlobal ? t('pack.exporting') : t('pack.exportAll', { n: globalCount })))
+      if (hasProject) {
+        nodes.push(el('button', {
+          key: 'export-project',
+          className: 'eh-btn eh-btn-sm', type: 'button',
+          title: t('pack.cardHint'),
+          disabled: busyKey !== '' || projectCount === 0,
+          onClick: function () { props.onExport('project') }
+        }, exportingProject ? el('span', { className: 'eh-spin', 'aria-hidden': 'true' }) : null,
+          exportingProject ? t('pack.exporting') : t('pack.exportProject', { n: projectCount })))
+      }
+      nodes.push(el('label', {
+        key: 'import',
+        className: 'eh-btn eh-btn-sm eh-filebtn',
+        title: t('pack.importHint'),
+        'data-busy': busyKey !== '' ? 'true' : undefined
+      },
+        importing ? el('span', { className: 'eh-spin', 'aria-hidden': 'true' }) : null,
+        importing ? t('pack.importing') : t(target === 'project' ? 'pack.importProject' : 'pack.importGlobal'),
+        el('input', {
+          className: 'eh-filebtn-input',
+          type: 'file',
+          accept: '.zip,.tar.gz,.tgz,.md,application/zip',
+          disabled: busyKey !== '',
+          onChange: pick
+        })))
+
+      return el('div', { className: 'eh-toolbar eh-pack-bar', role: 'group', 'aria-label': t('pack.title') },
+        el('span', { className: 'eh-pack-bar-label' }, t('pack.title')),
+        nodes)
+    }
+
     // ── 来源目录条（市场页）───────────────────────────────────────────────
 
     function SourceBar (props) {
@@ -4504,13 +4788,21 @@ window.__ModuleLoader__.load({
       var selectedWorkspaceState = React.useState('')
       var selectedWorkspace = selectedWorkspaceState[0]
       var setSelectedWorkspace = selectedWorkspaceState[1]
+      var stateRequest = React.useRef(0)
+      var stateScope = JSON.stringify([sessionId, selectedWorkspace])
+      var activeStateScope = React.useRef(stateScope)
+      activeStateScope.current = stateScope
 
       function pull () {
+        if (activeStateScope.current !== stateScope) return Promise.resolve(undefined)
+        var request = ++stateRequest.current
         return fetchState(sessionId, selectedWorkspace).then(function (payload) {
-          setData(payload)
+          if (activeStateScope.current !== stateScope || request !== stateRequest.current) return undefined
+          setData(Object.assign({}, payload, { stateScope: stateScope }))
           setError('')
           return payload
         }, function (err) {
+          if (activeStateScope.current !== stateScope || request !== stateRequest.current) return undefined
           setError(errorOf(err))
           return undefined
         })
@@ -4596,7 +4888,7 @@ window.__ModuleLoader__.load({
 
       var config = data !== null && data.config !== null && typeof data.config === 'object' ? data.config : {}
       var installedGlobal = cardsOf(data, 'installed')
-      var installedProject = cardsOf(data, 'project')
+      var installedProject = data !== null && data.stateScope === stateScope ? cardsOf(data, 'project') : []
       for (var gi = 0; gi < installedGlobal.length; gi++) installedGlobal[gi].library = 'global'
       for (var pi = 0; pi < installedProject.length; pi++) installedProject[pi].library = 'project'
       var installed = installedGlobal.concat(installedProject)
@@ -4652,6 +4944,93 @@ window.__ModuleLoader__.load({
           return pull()
         }, function (err) {
           failNotice('installed.actionFailed', err)
+        }).then(function () { setBusy('') })
+      }
+
+      /** 导出一个或多个已安装专家为 zip（浏览器直接存盘）。 */
+      function exportPack (ids, library, label) {
+        if (laneBusy) return
+        var scope = library === 'project' ? 'project' : 'global'
+        if (scope === 'project' && selectedWorkspace === '') {
+          setNotice({ kind: 'error', text: t('pack.noWorkspace') })
+          return
+        }
+        setBusy('export:' + scope + (ids.length > 0 ? ':single' : ':all'))
+        setNotice(null)
+        var url = exportUrl(ids, scope, sessionId, scope === 'project' ? selectedWorkspace : '')
+        fetch(url, { credentials: 'same-origin', cache: 'no-store' }).then(function (response) {
+          if (!response.ok) {
+            return response.json().catch(function () { return {} }).then(function (body) {
+              throw new Error(errorMessageOf(body, response.status))
+            })
+          }
+          var filename = packFileNameOf(response, '')
+          var exported = Number(response.headers.get('x-expert-hub-experts') ?? 0)
+          var skipped = Number(response.headers.get('x-expert-hub-skipped') ?? 0)
+          return response.blob().then(function (blob) {
+            saveBlob(blob, filename)
+            return { filename: filename, exported: isFinite(exported) ? exported : 0, skipped: isFinite(skipped) ? skipped : 0 }
+          })
+        }).then(function (result) {
+          var text = strOf(label) !== ''
+            ? t('pack.exportOne', { name: strOf(label) })
+            : t('pack.exported', { n: result.exported, name: result.filename })
+          if (strOf(label) === '' && result.skipped > 0) text += ' ' + t('pack.exportSkipped', { n: result.skipped })
+          setNotice({ kind: 'ok', text: text })
+        }, function (err) {
+          failNotice('pack.exportFailed', err)
+        }).then(function () { setBusy('') })
+      }
+
+      /** 把选中的专家包交给 host 解压并装入专家库。 */
+      function importPack (file, target) {
+        if (laneBusy) return
+        if (file.size > 48 * 1024 * 1024) {
+          setNotice({ kind: 'error', text: t('pack.importTooLarge') })
+          return
+        }
+        var scope = target === 'project' ? 'project' : 'global'
+        if (scope === 'project' && selectedWorkspace === '') {
+          setNotice({ kind: 'error', text: t('pack.noWorkspace') })
+          return
+        }
+        setBusy('import-pack')
+        setNotice(null)
+        var filename = strOf(file.name) !== '' ? strOf(file.name) : 'experts.zip'
+        readFileBase64(file).then(function (data) {
+          return postJson(API_BASE + '/import-pack', {
+            filename: filename,
+            data: data,
+            library: scope,
+            sessionId: sessionId,
+            workspace: scope === 'project' ? selectedWorkspace : ''
+          })
+        }).then(function (result) {
+          var imported = arrOf(result !== null && result !== undefined ? result.imported : null)
+          var failed = arrOf(result !== null && result !== undefined ? result.failed : null)
+          var skipped = arrOf(result !== null && result !== undefined ? result.skipped : null)
+          var warnings = arrOf(result !== null && result !== undefined ? result.warnings : null)
+          var suffix = skipped.length > 0 ? ' ' + t('pack.importSkipped', { n: skipped.length }) : ''
+          if (warnings.length > 0) suffix += ' ' + warnings.slice(0, 3).join('；')
+          if (failed.length > 0) {
+            var detail = []
+            for (var fi = 0; fi < failed.length && fi < 3; fi++) {
+              var entry = failed[fi] !== null && failed[fi] !== undefined ? failed[fi] : {}
+              detail.push(strOf(entry.id) + '：' + strOf(entry.error))
+            }
+            setNotice({
+              kind: 'error',
+              text: t('pack.importPartial', { done: imported.length, failed: failed.length, message: detail.join('；') }) + suffix
+            })
+          } else {
+            setNotice({
+              kind: 'ok',
+              text: t('pack.importDone', { n: imported.length }) + suffix
+            })
+          }
+          return pull()
+        }, function (err) {
+          failNotice('pack.importFailed', err)
         }).then(function () { setBusy('') })
       }
 
@@ -4905,6 +5284,10 @@ window.__ModuleLoader__.load({
           importOne(card, false)
           return
         }
+        if (action === 'export') {
+          exportPack([strOf(card.id)], library, nameOf(card))
+          return
+        }
         if (action === 'update') {
           importOne(card, true)
         }
@@ -5044,6 +5427,17 @@ window.__ModuleLoader__.load({
       },
         el('div', { className: 'eh-scope-filter', role: 'group', 'aria-label': t('library.filterLabel') }, scopeNodes),
         workspaceBar,
+        el(PackBar, {
+          t: t,
+          busyKey: busy,
+          globalCount: installedGlobal.length,
+          projectCount: installedProject.length,
+          hasProject: strOf(data !== null && data !== undefined ? data.projectRoot : '') !== '',
+          target: scopeFilter === 'project' ? 'project' : 'global',
+          onExport: function (library) { exportPack([], library, '') },
+          onImport: importPack,
+          onEmptyFile: function () { setNotice({ kind: 'error', text: t('pack.importEmpty') }) }
+        }),
         el(ExpertToolbar, {
           t: t,
           query: query,
@@ -5128,7 +5522,17 @@ window.__ModuleLoader__.load({
         hidden: tab !== 'create' ? true : undefined
       },
         el('div', { className: 'eh-ai-import-wrap' },
-          el(AiImportCard, { t: t })))
+          el(AiImportCard, { t: t }),
+          el(PackBox, {
+            t: t,
+            busyKey: busy,
+            globalCount: installedGlobal.length,
+            projectCount: installedProject.length,
+            hasProject: strOf(data !== null && data !== undefined ? data.projectRoot : '') !== '',
+            onExport: function (library) { exportPack([], library, '') },
+            onImport: importPack,
+            onEmptyFile: function () { setNotice({ kind: 'error', text: t('pack.importEmpty') }) }
+          })))
 
       var tabItems = []
       for (var ti = 0; ti < TABS.length; ti++) {
