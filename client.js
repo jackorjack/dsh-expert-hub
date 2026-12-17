@@ -5,7 +5,8 @@
  * CJS 包装、只通过注入的 require 解析 react 外部依赖、零构建（本文件就是 package.json
  * exports 的 "./client" 产物）。id 必须精确等于包名，否则 loader 拒绝注册。
  *
- * 两个座位（docs/CONTRACT.md §9）：
+ * 扩展位置：
+ *   - conversation.input.dock 专家欢迎语和快捷指令
  *   - settings.section（id 'expert-hub'，order 44，label「专家中心」）
  *       ExpertCenterPage：已安装 / WorkBuddy 市场 / 新建与导入 三个 Tab，
  *       搜索 + 分类筛选 + 排序，详情抽屉（role.md 全文 / 技能正文折叠 /
@@ -50,6 +51,104 @@ window.__ModuleLoader__.load({
     ]
 
     var CSS = `
+/* Expert launcher and its live editor */
+.eh-welcome,.eh-welcome-edit {
+  --ink:var(--dsw-alias-label-primary,inherit); --blue:color-mix(in srgb,#4983ff 72%,currentColor);
+  --line:color-mix(in srgb,currentColor 12%,transparent); --wash:color-mix(in srgb,currentColor 4%,transparent);
+  color:var(--ink); min-width:0; width:100%; box-sizing:border-box; container-type:inline-size;
+  font:13px/1.55 'PingFang SC','Microsoft YaHei',sans-serif; text-align:left;
+}
+.eh-welcome {margin:4px 0 12px; padding:0 3px; max-height:max(212px,35vh); overflow:auto}
+.eh-home-launch:not([data-home]):not(.eh-floating),.eh-welcome.eh-floating:not(:has(.eh-shortcuts)) {display:none}
+.eh-welcome.eh-floating {
+  width:min(var(--dsh-composer-card-max-width, 800px),calc(100% - 2 * var(--dsh-composer-side-clearance, 16px)));
+  margin:0 auto 2px;padding:4px 0;overflow:visible;max-height:none;flex:none;
+}
+.eh-welcome.eh-floating .eh-shortcuts {
+  display:flex;align-items:center;gap:2px;box-sizing:border-box;width:max-content;max-width:100%;
+  margin:auto;padding:4px;border:1px solid var(--line);border-radius:18px;
+  background:var(--dsw-alias-bg-base,Canvas);box-shadow:0 3px 14px #101d3710,0 1px 3px #101d3708;
+  overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+}
+.eh-floating .eh-shortcuts::-webkit-scrollbar {display:none}
+.eh-floating .eh-shortcuts button {
+  height:32px;flex:none;max-width:165px;padding:0 12px;border-radius:14px;background:transparent;
+  font-size:12.5px;font-weight:500;scroll-snap-align:center;
+}
+.eh-floating .eh-shortcuts svg {width:15px;height:15px}
+.eh-floating .eh-shortcuts button[data-send] span:after {content:' ↗';color:var(--blue)}
+@container (max-width:680px) {
+  .eh-floating .eh-shortcuts button {padding:0 9px;gap:4px}
+}
+.eh-home-launch .eh-shortcuts button[aria-pressed=true] {color:var(--blue);background:color-mix(in srgb,#4983ff 14%,transparent);box-shadow:inset 0 0 0 1px var(--blue)}
+.eh-home-stack {flex:none!important; padding-bottom:clamp(0px,4vh,32px)!important}
+.eh-home-stack > :first-child:not(.eh-home-entry) {display:none!important}
+.eh-home-stack > .eh-home-entry,.eh-home-stack .eh-home-launch {order:-1!important;flex:none!important;max-height:none!important;overflow:visible!important}
+.eh-home-stack .eh-home-launch {width:min(820px,calc(100% - 32px));margin:8px auto clamp(8px,3vh,32px);padding:0;text-align:center}
+.eh-home-stack .eh-home-launch summary {justify-content:center;gap:10px}
+.eh-home-stack .eh-home-launch summary strong {font-size:clamp(18px,2vw,23px);letter-spacing:.01em}
+.eh-home-stack .eh-home-launch summary small {display:none}
+.eh-home-stack .eh-home-launch p {max-width:620px;margin:9px auto 20px;text-wrap:balance;font-size:14px;line-height:1.75}
+.eh-home-stack .eh-home-launch .eh-shortcuts {max-width:760px;margin:auto;gap:9px}
+.eh-home-stack .eh-home-launch .eh-wmark {width:36px;height:36px;border-radius:11px}
+.eh-home-launch .eh-send-note {display:none}
+.eh-home-stack .eh-send-note {display:block;margin-top:5px;color:var(--blue)}
+@media (max-height:540px) {
+  .eh-home-stack {padding-bottom:0!important;gap:4px!important}
+  .eh-home-stack .eh-home-launch {margin:3px auto 5px}
+  .eh-home-stack .eh-home-launch p {margin:3px auto 9px;font-size:13px;max-width:730px;line-height:1.5}
+  .eh-home-stack .eh-home-launch .eh-shortcuts button {height:33px}
+}
+.eh-welcome summary {display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;list-style:none;padding:4px 0}
+.eh-welcome summary::-webkit-details-marker {display:none}
+.eh-welcome summary strong {font-size:15px;letter-spacing:.02em;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.eh-welcome summary small {margin-left:auto;white-space:nowrap;opacity:.65;font-size:11.5px}
+.eh-welcome summary>svg {opacity:.65;transition:transform .18s}
+.eh-welcome details[open] summary>svg {transform:rotate(180deg)}
+.eh-welcome svg,.eh-welcome-edit svg {display:block;flex:none}
+.eh-wmark {display:grid;place-items:center;width:30px;height:30px;border-radius:10px;overflow:hidden;flex:none;background:#365fd7;color:white}
+.eh-wmark img {width:100%;height:100%;object-fit:cover}
+.eh-welcome p {margin:1px 0 12px 39px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;opacity:.77}
+.eh-shortcuts {display:grid;grid-template-columns:repeat(var(--eh-count),minmax(0,1fr));gap:7px}
+.eh-welcome button,.eh-welcome-edit button {display:inline-flex;justify-content:center;align-items:center;gap:6px;min-width:0;cursor:pointer;font:inherit;color:inherit;border:0;background:none;padding:0;border-radius:7px;transition:background .15s,color .15s,box-shadow .15s}
+.eh-shortcuts button {height:38px;background:color-mix(in srgb,currentColor 6%,transparent);padding:0 8px;border-radius:10px;font-weight:500}
+.eh-shortcuts button span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eh-shortcuts svg,.eh-welcome-edit .eh-add {color:var(--blue)}
+.eh-shortcuts button:not(:disabled):hover,.eh-welcome-edit button:not(:disabled):hover {background:color-mix(in srgb,#4983ff 12%,transparent);color:var(--blue)}
+.eh-shortcuts button:active {transform:translateY(1px)}
+.eh-welcome-edit {grid-column:1/-1;display:grid;gap:14px}
+.eh-welcome-edit * {box-sizing:border-box}
+.eh-welcome-edit .eh-welcome {margin:0;padding:12px;border:1px solid var(--line);border-radius:14px;max-height:none}
+.eh-welcome-edit .eh-welcome button:disabled {opacity:1}
+.eh-welcome-edit button:disabled,.eh-welcome button:disabled {opacity:.35;cursor:default}
+.eh-welcome-edit .eh-wbar,.eh-woptions,.eh-wtools {display:flex;align-items:center;gap:8px}
+.eh-wbar {justify-content:space-between;font-weight:550}
+.eh-wbar small {opacity:.62;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums}
+.eh-welcome-edit .eh-wbar button {font-size:12px;padding:4px 9px;background:var(--wash)}
+.eh-welcome-edit textarea,.eh-welcome-edit input[type=text] {color:inherit;font:inherit;min-width:0;width:100%;background:transparent;border:1px solid var(--line);border-radius:9px;padding:8px 10px;outline:none}
+.eh-welcome-edit textarea {resize:vertical;display:block;margin-top:-6px;min-height:76px;line-height:1.65}
+.eh-welcome-edit :is(textarea,input[type=text]):focus {border-color:var(--blue);box-shadow:0 0 0 3px #4983ff1c}
+.eh-woptions {gap:12px 24px;flex-wrap:wrap;padding:12px 0;border-block:1px solid var(--line)}
+.eh-woptions label {display:flex;gap:8px;align-items:center;cursor:pointer;font-size:12px}
+.eh-woptions input {appearance:none;cursor:pointer;margin:0;width:30px;height:18px;border-radius:12px;background:color-mix(in srgb,currentColor 24%,transparent);padding:3px;color:inherit}
+.eh-woptions input:checked {background:#3868df}
+.eh-woptions input:before {content:'';display:block;width:12px;height:12px;background:white;box-shadow:0 1px 3px #0002;border-radius:50%;transition:transform .18s}
+.eh-woptions input:checked:before {transform:translateX(12px)}
+.eh-wlist {display:grid;gap:7px;min-width:0}
+.eh-pref {display:grid;grid-template-columns:20px minmax(92px,23%) minmax(0,1fr) 86px;align-items:center;gap:8px;min-width:0}
+.eh-pref>small,.eh-whead {font-size:12px;opacity:.58;font-variant-numeric:tabular-nums}
+.eh-wtools {gap:1px}
+.eh-wtools button {height:30px;width:28px;opacity:.75}
+.eh-wtools button:last-child:hover {background:#e6535314;color:#dc5151}
+.eh-welcome-edit .eh-add {border:1px dashed var(--line);padding:8px;width:100%}
+.eh-welcome :focus-visible,.eh-welcome-edit :is(button,input[type=checkbox]):focus-visible {outline:2px solid var(--blue);outline-offset:-2px}
+@container (max-width:660px) { .eh-shortcuts {grid-template-columns:repeat(min(3,var(--eh-count)),minmax(0,1fr))} }
+@container (max-width:480px) {
+  .eh-welcome p {margin:5px 0 10px} .eh-shortcuts button {padding:0 4px;gap:4px;font-size:12px}
+  .eh-pref {grid-template-columns:18px minmax(0,1fr) 86px;gap:5px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .eh-pref input:nth-child(3) {grid-area:2/1/3/-1} .eh-whead {display:none}
+}
+@container (max-width:300px) { .eh-shortcuts {grid-template-columns:repeat(min(2,var(--eh-count)),minmax(0,1fr))} .eh-welcome summary small {display:none} }
 .eh-page { box-sizing: border-box; width: 100%; max-width: 1200px; margin: 0 auto; padding: 4px 2px 28px;
   display: flex; flex-direction: column; gap: 14px; color: var(--dsw-alias-label-primary, inherit); }
 .eh-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
@@ -1961,6 +2060,216 @@ window.__ModuleLoader__.load({
         open ? el('ul', { className: 'eh-warns-list' }, items) : null)
     }
 
+    function welcomeValues (card) {
+      var labels = card.quickLabels || []
+      return { intro: strOf(card.initPrompt), once: !!card.welcomeOnce, send: !!card.quickSend,
+        rows: listOfStrings(card.quickPrompts).map(function (text, i) {
+          return { label: labels[i] === '·' ? '' : labels[i] || '', text: text }
+        }) }
+    }
+
+    function welcomePayload (values) {
+      var w = values.welcome || welcomeValues({})
+      var rows = w.rows.filter(function (r) { return r.text.trim() })
+      return { initPrompt: w.intro.trim(), welcomeOnce: w.once, quickSend: w.send,
+        quickLabels: rows.map(function (r) { return r.label.trim() || r.text.trim() }),
+        quickPrompts: rows.map(function (r) { return r.text.trim() }) }
+    }
+
+    function welcomeIcon (key, size) {
+      var paths = {
+        down: 'M6 9l6 6 6-6', up: 'M6 15l6-6 6 6', plus: 'M5 12h14M12 5v14',
+        trash: 'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+        video: 'M4 5h16v14H4zM10 9l5 3-5 3z',
+        note: 'M5 3h14v18H5zM8 7h8M8 11h8M8 15h4',
+        mic: 'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6',
+        write: 'M4 20l1-5L17 3l4 4L9 19zM14 6l4 4M13 20h7',
+        search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+        script: 'M4 3h16v18H4zM4 8h16M8 3l3 5m3-5 3 5M10 12l4 2.5-4 2.5z',
+        chat: 'M4 4h16v13H10l-6 4zM8 9h8M8 13h5',
+        spark: 'M10 3Q10 12 2 13Q10 13 10 22Q11 13 19 13Q11 12 10 3ZM19 2v6M16 5h6'
+      }
+      return el('svg', { width: size || 16, height: size || 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, el('path', { d: paths[key] || paths.spark }))
+    }
+
+    function promptIcon (label) {
+      if (/大字报|海报/.test(label)) return 'note'
+      if (/口播|出镜/.test(label)) return 'mic'
+      if (/仿写|写作|改写/.test(label)) return 'write'
+      if (/脚本|分镜/.test(label)) return 'script'
+      if (/搜索|对标/.test(label)) return 'search'
+      if (/问答|咨询/.test(label)) return 'chat'
+      return 'spark'
+    }
+
+    function WelcomeEditor (props) {
+      var w = props.values.welcome || welcomeValues({})
+      function change (patch) { props.onChange('welcome', Object.assign({}, w, patch)) }
+      function move (i, delta) {
+        var rows = w.rows.slice()
+        var row = rows.splice(i, 1)[0]
+        if (delta) rows.splice(i + delta, 0, row)
+        change({ rows: rows })
+      }
+      function toggle (key, title) {
+        return el('label', null, el('input', { type: 'checkbox', checked: w[key],
+          onChange: function (e) { change({ [key]: e.target.checked }) } }), title)
+      }
+      var preview = React.useState(false)
+      var values = props.values
+      return el('div', { className: 'eh-welcome-edit' },
+        el('div', { className: 'eh-wbar' }, '对话欢迎语',
+          el('button', { type: 'button', 'aria-expanded': preview[0], onClick: function () { preview[1](!preview[0]) } },
+            preview[0] ? '收起预览' : '预览效果', welcomeIcon(preview[0] ? 'up' : 'down', 14))),
+        preview[0] && el(WelcomeCard, { preview: true, card: Object.assign({ displayName: values.displayName || '我的专家',
+          description: values.description, avatarUrl: props.avatar }, welcomePayload(values)), input: { phase: 'preview' } }),
+        el('textarea', { rows: 3, value: w.intro, 'aria-label': '专家欢迎语', placeholder: '向用户介绍你能做什么，留空时显示专家简介',
+          onChange: function (e) { change({ intro: e.target.value }) } }),
+        el('div', { className: 'eh-woptions' }, toggle('once', '每个会话仅首次展开'), toggle('send', '输入框为空时点击即发送')),
+        el('div', { className: 'eh-wbar' }, '快捷指令', el('small', null, w.rows.length + ' / 6')),
+        el('div', { className: 'eh-wlist' },
+          w.rows.length > 0 && el('div', { className: 'eh-pref eh-whead', 'aria-hidden': true }, el('span'),el('span', null, '按钮名称'),el('span', null, '完整指令'),el('span', null, '操作')),
+          w.rows.map(function (row, i) {
+            function input (key, label) {
+              return el('input', { type: 'text', value: row[key], placeholder: label, 'aria-label': label + (i + 1),
+                onChange: function (e) {
+                  var rows = w.rows.slice()
+                  rows[i] = Object.assign({}, row, { [key]: e.target.value })
+                  change({ rows: rows })
+                } })
+            }
+            function button (delta, label, icon, disabled) {
+              return el('button', { type: 'button', title: label, 'aria-label': label + (i + 1), disabled: disabled,
+                onClick: function () { move(i, delta) } }, welcomeIcon(icon))
+            }
+            return el('div', { className: 'eh-pref', key: i }, el('small', null, '0' + (i + 1)), input('label', '按钮名称'), input('text', '完整指令'),
+              el('div', { className: 'eh-wtools' },button(-1, '上移', 'up', !i), button(1, '下移', 'down', i === w.rows.length - 1), button(0, '删除', 'trash', false)))
+          }),
+          w.rows.length < 6 && el('button', { type: 'button', className: 'eh-add',
+            onClick: function () { change({ rows: w.rows.concat({ label: '', text: '' }) }) } }, welcomeIcon('plus'), '添加快捷指令')))
+    }
+
+    // The home stack owns the headline and picker. Keep the slot mounted so
+    // the input actions and draft stay bound to the original session.
+    function useHomeLauncher (preview) {
+      var ref = React.useRef(null)
+      var active = React.useState(false)
+      React.useLayoutEffect(function () {
+        var node = ref.current
+        if (!node || preview) return
+        var phase = node.closest('[data-phase="hero"],[data-phase="active"],[data-phase="settling"],[data-content-phase]')
+        if (!phase) return
+        var entry, stack
+        function reset () {
+          node.removeAttribute('data-home')
+          if (entry) entry.classList.remove('eh-home-entry')
+          if (stack) stack.classList.remove('eh-home-stack')
+          entry = stack = null
+        }
+        function sync () {
+          reset()
+          var mode = phase.dataset.contentPhase || phase.dataset.phase
+          active[1](mode === 'active')
+          if (mode !== 'hero') return
+          node.setAttribute('data-home', '')
+          var child = node
+          while (child.parentElement && child.parentElement !== phase) {
+            var parent = child.parentElement
+            var style = getComputedStyle(parent)
+            if (style.display === 'flex' && style.flexDirection === 'column' &&
+                style.getPropertyValue('--dsh-composer-stack-gap') && parent.children.length >= 4 &&
+                child.previousElementSibling && child.previousElementSibling.previousElementSibling) {
+              stack = parent
+              entry = child
+              stack.classList.add('eh-home-stack')
+              entry.classList.add('eh-home-entry')
+              break
+            }
+            child = parent
+          }
+        }
+        sync()
+        var observer = new MutationObserver(sync)
+        observer.observe(phase, { attributes: true, attributeFilter: ['data-phase', 'data-content-phase'] })
+        return function () { observer.disconnect(); reset() }
+      }, [preview])
+      return { ref: ref, floating: active[0] }
+    }
+
+    function WelcomeCard (props) {
+      var w = welcomeValues(props.card)
+      var input = props.input
+      var actions = props.actions
+      var selected = React.useRef(null)
+      var pick = selected.current
+      var draft = input.draft || ''
+      var start = pick ? draft.indexOf(pick.text) : -1
+      var chosen = pick && start >= 0 && start === draft.lastIndexOf(pick.text) && w.rows[pick.index] && w.rows[pick.index].text === pick.text ? pick.index : -1
+      // Keep one set of shortcuts across home and active conversation layouts.
+      var launcher = useHomeLauncher(props.preview)
+      React.useLayoutEffect(function () {
+        if (chosen < 0) selected.current = null
+      }, [chosen, draft])
+      var error = React.useState('')
+      var expanded = React.useState(function () {
+        try { return props.preview || !w.once || !sessionStorage.getItem(props.identity) } catch (_) { return true }
+      })
+      React.useEffect(function () {
+        if (w.once && !props.preview) { try { sessionStorage.setItem(props.identity, '1') } catch (_) {} }
+      }, [props.identity, w.once])
+      var send = w.send && (props.preview || (input.draft === '' && !input.attachmentIds.length && !input.occurrences.length))
+      function choose (row, index) {
+        var span = actions.captureInsertion()
+        if (span.draftRev !== undefined && span.draftRev !== input.draftRev) return error[1]('草稿已变化，请重新选择')
+        // Replace only the shortcut and preserve the user's surrounding text.
+        var next = chosen === index ? null : { index: index, text: row.text }
+        var before = chosen < 0 ? '' : draft.slice(0, start)
+        var after = chosen < 0 ? draft : draft.slice(start + pick.text.length)
+        if (chosen >= 0 && pick.separator && after.startsWith('\n')) after = after.slice(1)
+        if (next) next.separator = !!after && !after.startsWith('\n')
+        selected.current = next
+        actions.setDraft(before + (next ? next.text + (next.separator ? '\n' : '') : '') + after)
+        error[1]('')
+        if (send && next) actions.submit()
+      }
+      var floating = launcher.floating
+      return el('div', { ref: launcher.ref, className: props.preview ? 'eh-welcome' : 'eh-welcome eh-home-launch' + (floating ? ' eh-floating' : '') },
+        !floating && el('details', { open: expanded[0], onToggle: function (e) { expanded[1](e.currentTarget.open) } },
+        el('summary', null,
+          el('span', { className: 'eh-wmark' }, props.card.avatarUrl ? el('img', { src: props.card.avatarUrl, alt: '' }) : welcomeIcon(/视频/.test(nameOf(props.card)) ? 'video' : 'spark', 20)),
+          el('strong', null, nameOf(props.card)), el('small', null, w.rows.length ? (send ? '点击直接发送 ↗' : '点击填入指令') : ''), welcomeIcon('down')),
+        el('p', null, w.intro || props.card.description || '你好，我是' + nameOf(props.card) + '。请告诉我你的需求。')),
+        w.rows.length && (floating || expanded[0]) ? el('div', { className: 'eh-shortcuts', role: 'group', 'aria-label': '专家快捷指令', style: { '--eh-count': w.rows.length } }, w.rows.map(function (row, i) {
+          return el('button', { key: i, type: 'button', 'data-send': send ? '' : undefined, title: input.occurrences?.length ? '为保留引用，暂时无法切换指令' : chosen === i ? '再次点击取消' : row.text, 'aria-pressed': chosen === i, disabled: input.phase !== 'plain' || !!input.occurrences?.length,
+            onMouseDown: function (e) { e.preventDefault() }, onClick: function () { choose(row, i) } }, welcomeIcon(promptIcon(row.label || row.text)), el('span', null, row.label || row.text))
+        })) : null, send && !floating && expanded[0] && !props.preview && w.rows.length > 0 && el('small', { className: 'eh-send-note' }, '点击直接发送'),
+        error[0] && el('small', { role: 'alert' }, error[0]))
+    }
+
+    function WelcomeDock (props) {
+      var state = React.useState(null)
+      React.useEffect(function () {
+        var revision = 0
+        function refresh () {
+          var request = ++revision
+          fetchState(props.id).then(function (data) {
+            if (revision === request) state[1](data)
+          }, function () { if (revision === request) state[1](null) })
+        }
+        var off = props.bus.subscribe(refresh)
+        refresh()
+        return function () { revision++; off() }
+      }, [props.id, props.bus])
+      var data = state[0]
+      if (!data || !data.session || !data.session.expertId) return null
+      var project = data.session.library === 'project'
+      var card = (project ? data.project : data.installed).find(function (c) { return c.id === data.session.expertId })
+      if (!card || isBroken(card)) return null
+      var key = JSON.stringify(['eh-welcome', props.id, project ? data.projectRoot : 'global', card.id])
+      return el(WelcomeCard, { key: key, identity: key, card: card, input: props.input, actions: props.actions })
+    }
+
     // ── 会话胶囊（conversation.input.left）────────────────────────────────
 
     function ExpertCapsule (props) {
@@ -2072,7 +2381,7 @@ window.__ModuleLoader__.load({
           library: library === 'project' ? 'project' : 'global'
         }).then(function () {
           setOpen(false)
-          return pull()
+          bus.emit({ sessionId: sessionId })
         }, function (err) {
           setError(t('capsule.switchFailed', { message: errorOf(err) }))
           return pull()
@@ -3282,6 +3591,7 @@ window.__ModuleLoader__.load({
         return api(detailUrl(cardId, scope, library, sessionId, workspace)).then(function (payload) {
           var actual = payload !== null && payload.card !== null && typeof payload.card === 'object' ? payload.card : card
           var nextValues = {
+            welcome: welcomeValues(actual),
             displayName: nameOf(actual),
             profession: strOf(actual.profession),
             description: strOf(actual.description),
@@ -3464,7 +3774,13 @@ window.__ModuleLoader__.load({
         }
         if (avatarDataUrl !== '') payload.avatarDataUrl = avatarDataUrl
         setSaving(true)
-        props.onSave(detailCard, payload).then(function (accepted) {
+        // An omitted skills field preserves the complete tree, including template files.
+        if (baseline) {
+          var original = JSON.parse(baseline)
+          if (JSON.stringify(original.skills) === JSON.stringify(skills)) delete payload.skills
+          if (original.values.roleText === values.roleText) delete payload.roleText
+        }
+        props.onSave(detailCard, Object.assign(payload, welcomePayload(values))).then(function (accepted) {
           setSaving(false)
           if (accepted === true) {
             setAvatarDataUrl('')
@@ -3570,6 +3886,7 @@ window.__ModuleLoader__.load({
           el('div', { className: 'eh-studio-form-grid' },
             field('displayName', t('create.displayName'), t('create.displayNamePlaceholder'), ''),
             field('profession', t('create.profession'), t('create.professionPlaceholder'), ''))),
+        !readOnly && section('欢迎语与快捷指令', null, el(WelcomeEditor, { values: values, onChange: onChange, avatar: avatarSrc })),
         section(t('create.role'),
           el('span', { className: 'eh-studio-count' }, t('studio.roleChars', { n: roleChars })),
           field('roleText', '', t('create.rolePlaceholder'), t('create.roleHint'), 14)),
@@ -4254,7 +4571,7 @@ window.__ModuleLoader__.load({
           skills: skillRows,
           skillPaths: pendingPaths
         }
-        var input = { expert: expert }
+        var input = { expert: Object.assign(expert, welcomePayload(values)) }
         if (avatarDataUrl !== '') input.avatarDataUrl = avatarDataUrl
         setSubmitting(true)
         props.onCreate(input).then(function (accepted) {
@@ -4400,6 +4717,7 @@ window.__ModuleLoader__.load({
         props.showId === true
           ? textField('id', t('create.id'), '', t('create.idHint'))
           : null,
+        props.showId === true && !readOnly && el(WelcomeEditor, { values: values, onChange: props.onChange, avatar: avatarUrl }),
         areaField('roleText', t('create.role'), t('create.rolePlaceholder'),
           props.roleHint !== undefined ? props.roleHint : t('create.roleHint'), 8, 'eh-role-input'),
         avatarField)
@@ -5223,12 +5541,17 @@ window.__ModuleLoader__.load({
             description: payload.description,
             tags: payload.tags,
             quickPrompts: payload.quickPrompts,
+            quickLabels: payload.quickLabels,
+            initPrompt: payload.initPrompt,
+            welcomeOnce: payload.welcomeOnce,
+            quickSend: payload.quickSend,
             skills: payload.skills
           },
           roleText: payload.roleText,
           avatarDataUrl: payload.avatarDataUrl
         }).then(function () {
           setNotice({ kind: 'ok', text: t('edit.done', { name: payload.displayName }) })
+          bus.emit({ updated: card.id })
           setEdit(null)
           return pull().then(function () { return true })
         }, function (err) {
@@ -5716,7 +6039,18 @@ window.__ModuleLoader__.load({
         })
       })
 
-      // 状态事件流：一个连接，两个座位共享；卸载时关闭（兜底在 cleanup 里）。
+      runEffect(function () {
+        return slots.inject('conversation.input.dock', function () {
+          return slots.register({ name: 'conversation.input.dock', id: 'expert-hub-welcome', order: 90 }, function (props) {
+            var id = sessionIdOf(props)
+            var input = props.useInput ? props.useInput(function (state) { return state }) : props.input
+            return id && input && props.inputActions ? el(WelcomeDock, { key: id, id: id, bus: bus,
+              input: input, actions: props.inputActions }) : null
+          })
+        })
+      })
+
+      // 状态事件流由各座位共享。
       stopEvents = startStateEvents(bus)
       runEffect(function () { return stopEvents })
 

@@ -273,6 +273,9 @@ export async function createExpert(input, paths) {
     category: textOf(input.category),
     categoryLabel: textOf(input.categoryLabel),
     quickPrompts: listOf(input.quickPrompts, 6, /\n+/),
+    quickLabels: Array.isArray(input.quickLabels) ? input.quickLabels.slice(0, 6).map(v => textOf(v) || '·') : [],
+    welcomeOnce: input.welcomeOnce === true,
+    quickSend: input.quickSend === true,
     initPrompt: textOf(input.initPrompt),
     order: Number.isFinite(order) ? order : 200,
     roleText,
@@ -574,7 +577,11 @@ export async function updateExpert(id, patch, paths) {
   applyText('name', p.name)
   applyText('profession', p.profession)
   applyText('description', p.description)
-  applyText('initPrompt', p.initPrompt)
+  if (typeof p.initPrompt === 'string') merged.initPrompt = textOf(p.initPrompt)
+  if (Array.isArray(p.quickLabels)) merged.quickLabels = p.quickLabels.slice(0, 6).map(v => textOf(v) || '·')
+  else if (p.quickPrompts !== undefined) merged.quickLabels = []
+  if (typeof p.welcomeOnce === 'boolean') merged.welcomeOnce = p.welcomeOnce
+  if (typeof p.quickSend === 'boolean') merged.quickSend = p.quickSend
   if (p.tags !== undefined) merged.tags = listOf(p.tags, 8, /[\n,，、]+/)
   if (p.quickPrompts !== undefined) merged.quickPrompts = listOf(p.quickPrompts, 6, /\n+/)
   if (p.order !== undefined) {
@@ -607,6 +614,7 @@ export async function updateExpert(id, patch, paths) {
     category: merged.category,
     categoryLabel: merged.categoryLabel,
     quickPrompts: merged.quickPrompts,
+    quickLabels: merged.quickLabels, welcomeOnce: merged.welcomeOnce, quickSend: merged.quickSend,
     initPrompt: merged.initPrompt,
     order: merged.order,
     sourceKind: merged.sourceKind || 'custom',

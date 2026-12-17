@@ -195,6 +195,9 @@ export function serializeExpertYml(expert) {
   push('category', expert.category)
   push('category_label', expert.categoryLabel)
   push('quick_prompts', expert.quickPrompts)
+  push('quick_labels', expert.quickLabels)
+  if (expert.welcomeOnce) push('welcome_once', 'yes')
+  if (expert.quickSend) push('quick_send', 'yes')
   push('init_prompt', expert.initPrompt)
   push('order', expert.order)
   push('source_kind', expert.sourceKind)
@@ -227,6 +230,9 @@ export function expertFromYmlFields(fields) {
     category: text('category'),
     categoryLabel: text('category_label'),
     quickPrompts: list('quick_prompts').slice(0, 6),
+    quickLabels: list('quick_labels').slice(0, 6),
+    welcomeOnce: text('welcome_once') === 'yes',
+    quickSend: text('quick_send') === 'yes',
     initPrompt: text('init_prompt'),
     order: Number.isFinite(order) ? order : 200,
     sourceKind: text('source_kind'),

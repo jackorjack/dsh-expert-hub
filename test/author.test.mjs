@@ -58,6 +58,26 @@ async function makeContext() {
 // createExpert
 // ---------------------------------------------------------------------------
 
+test('欢迎语、快捷按钮与偏好可创建、编辑、清空', async () => {
+  const ctx = await makeContext()
+  try {
+    const { id } = await createExpert({ displayName: 'Demo', roleText: '测试', initPrompt: '你好\n请选择',
+      quickPrompts: ['一', '二'], quickLabels: ['甲', '乙'], welcomeOnce: true, quickSend: true }, ctx.paths)
+    const read = async () => (await readInstalledDetail(ctx.paths, id)).card
+    const card = await read()
+    assert.equal(card.initPrompt, '你好\n请选择')
+    assert.deepEqual(card.quickLabels, ['甲', '乙'])
+    assert.equal(card.quickSend, true)
+    assert.equal(card.welcomeOnce, true)
+    await updateExpert(id, { initPrompt: '', quickSend: false, quickPrompts: ['三'], quickLabels: ['丙'] }, ctx.paths)
+    const next = await read()
+    assert.equal(next.initPrompt, '')
+    assert.equal(next.quickSend, false)
+    assert.deepEqual(next.quickLabels, ['丙'])
+    assert.equal(next.welcomeOnce, true)
+  } finally { await ctx.cleanup() }
+})
+
 test('createExpert 写入规范专家目录并出现在 scanInstalled', async () => {
   const ctx = await makeContext()
   try {
